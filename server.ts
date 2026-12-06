@@ -27,7 +27,26 @@ async function startServer() {
     res.setHeader('Cross-Origin-Resource-Policy', 'cross-origin');
     next();
   });
-  app.use(cors());
+  const corsOriginEnv = process.env.CORS_ORIGIN?.trim();
+  const allowedOrigins = corsOriginEnv
+    ? corsOriginEnv.split(',').map((origin) => origin.trim()).filter(Boolean)
+    : null;
+
+  app.use(
+    cors(
+      allowedOrigins && allowedOrigins.length > 0
+        ? {
+            origin: (origin, callback) => {
+              if (!origin || allowedOrigins.includes('*') || allowedOrigins.includes(origin)) {
+                callback(null, true);
+              } else {
+                callback(new Error(`Origin ${origin} not allowed by CORS_ORIGIN`));
+              }
+            },
+          }
+        : undefined
+    )
+  );
   app.use(express.json({ limit: '64kb' }));
 
   // Backend API Routes (Routed directly to /backend controllers)

@@ -287,7 +287,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                         type="url"
                         value={apiUrlInput}
                         onChange={(e) => setApiUrlInput(e.target.value)}
-                        placeholder="https://job-sentry.onrender.com"
+                        placeholder="https://your-backend-api.onrender.com"
                         className="w-full rounded-xl border border-[#d9d6d0] bg-[#f8f7f3] px-3 py-2 text-[max(1rem,0.875rem)] sm:text-xs font-mono text-[#171717] placeholder:text-[#63605b]/70"
                       />
                       <div className="flex items-center gap-2">

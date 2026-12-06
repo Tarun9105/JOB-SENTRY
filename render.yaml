@@ -25,3 +25,7 @@ services:
         value: 10000
       - key: GEMINI_API_KEY
         sync: false # Set this securely in the Render Dashboard Environment tab
+      - key: CORS_ORIGIN
+        sync: false # Optional comma-separated frontend origins (e.g. Cloudflare Workers/Pages URL)
+      - key: ML_SERVICE_URL
+        sync: false # Optional Python ML service URL

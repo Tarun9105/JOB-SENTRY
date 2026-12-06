@@ -13,7 +13,7 @@ const RENDER_URL_KEY = 'jobsentry_render_url';
  * Dynamically resolves the active Backend API base URL:
  * 1. User manual override stored in browser localStorage
  * 2. Static Vite build-time environment variable (import.meta.env.VITE_API_URL)
- * 3. Intelligent fallback for Cloudflare Pages (*.pages.dev)
+ * 3. Same-origin fallback ('') for local Express/Vite dev
  */
 export function getApiBaseUrl(): string {
   // 1. Check user override in localStorage
@@ -28,15 +28,6 @@ export function getApiBaseUrl(): string {
   const envUrl = import.meta.env.VITE_API_URL;
   if (envUrl && typeof envUrl === 'string' && envUrl.trim()) {
     return envUrl.trim().replace(/\/+$/, '');
-  }
-
-  // 3. Fallback for Cloudflare Pages (*.pages.dev) or Workers Static Assets (*.workers.dev)
-  if (
-    typeof window !== 'undefined' &&
-    (window.location.hostname.endsWith('pages.dev') ||
-      window.location.hostname.endsWith('workers.dev'))
-  ) {
-    return 'https://job-sentry.onrender.com';
   }
 
   return '';
@@ -112,14 +103,14 @@ export async function analyzeJobAPI(
     );
   }
 
-  // Handle non-JSON or HTTP 405 (Cloudflare static route collision)
+  // Handle non-JSON or HTTP 405 (static asset host route collision when VITE_API_URL is unset)
   const contentType = response.headers.get('content-type') || '';
   if (!contentType.includes('application/json')) {
     if (response.status === 405) {
       throw new Error(
-        `Cloudflare returned HTTP 405 (Method Not Allowed). ` +
-        `The frontend is sending API calls to Cloudflare instead of your Render backend. ` +
-        `Click the Settings (sliders) icon in the navbar and enter your Render URL (e.g. https://your-service.onrender.com).`
+        `Backend API returned HTTP 405 (Method Not Allowed). ` +
+        `Requests are hitting static frontend hosting instead of your backend API. ` +
+        `Configure VITE_API_URL in your frontend build environment variables, or click Settings in the navbar to enter your backend URL.`
       );
     }
     const textSnippet = await response.text();
