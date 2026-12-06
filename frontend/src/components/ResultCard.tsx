@@ -1,31 +1,38 @@
 import React, { useState } from 'react';
 import {
-  Copy,
+  AlertTriangle,
+  Building,
   Check,
   Clock,
-  ShieldCheck,
-  AlertTriangle,
-  ShieldAlert,
-  Building,
-  Mail,
+  Copy,
+  Cpu,
   DollarSign,
+  Mail,
+  ShieldAlert,
+  ShieldCheck,
 } from 'lucide-react';
-import { JobCheckOutput, JobAuditRecord, RiskLevel } from '../../shared/contracts';
+import { JobAuditRecord, JobCheckOutput, RiskLevel } from '../../shared/contracts';
 
 interface ResultCardProps {
   result: JobCheckOutput | null;
   lastRecord: JobAuditRecord | null;
 }
 
+const MODEL_LABELS: Record<string, string> = {
+  'hybrid-gemini-3.8-flash': 'Gemini 3.8 + Rules',
+  'gemini-2.5-flash': 'Gemini + Rules',
+  'scikit-learn-tfidf': 'TF-IDF Linear Classifier',
+  'deterministic-nlp-rules': 'Deterministic Rule Engine',
+};
+
 export const ResultCard: React.FC<ResultCardProps> = ({ result, lastRecord }) => {
-  const [copied, setCopied] = useState<boolean>(false);
+  const [copied, setCopied] = useState(false);
   const [copyError, setCopyError] = useState<string | null>(null);
 
   if (!result) return null;
 
   const scorePercentage = Math.round(result.score * 100);
 
-  // Accessible semantic color and icon configuration
   const riskThemes: Record<
     RiskLevel,
     {
@@ -39,35 +46,37 @@ export const ResultCard: React.FC<ResultCardProps> = ({ result, lastRecord }) =>
   > = {
     Low: {
       label: 'Low Risk',
-      badgeStyle:
-        'bg-emerald-50 text-emerald-800 border-emerald-300 dark:bg-emerald-950/50 dark:text-emerald-200 dark:border-emerald-700/80',
-      barColor: 'bg-emerald-600 dark:bg-emerald-400',
+      badgeStyle: 'bg-emerald-50 text-emerald-900 border-emerald-300',
+      barColor: 'bg-emerald-700',
       icon: ShieldCheck,
-      headline: 'Posting appears legitimate with minimal scam indicators',
-      descriptor: 'Safe & Verified Signals Detected',
+      headline: 'No strong risk indicators were detected. Verify the offer independently.',
+      descriptor: 'Fewer Risk Indicators Found',
     },
     Medium: {
       label: 'Medium Risk',
-      badgeStyle:
-        'bg-amber-50 text-amber-900 border-amber-300 dark:bg-amber-950/50 dark:text-amber-200 dark:border-amber-700/80',
-      barColor: 'bg-amber-500 dark:bg-amber-400',
+      badgeStyle: 'bg-amber-50 text-amber-950 border-amber-300',
+      barColor: 'bg-amber-600',
       icon: AlertTriangle,
-      headline: 'Unusual communication or identity patterns found. Verify before applying',
+      headline: 'Unusual communication or identity patterns found. Verify before applying.',
       descriptor: 'Caution Advised · Review Red Flags',
     },
     High: {
       label: 'High Risk',
-      badgeStyle:
-        'bg-rose-50 text-rose-900 border-rose-300 dark:bg-rose-950/50 dark:text-rose-200 dark:border-rose-700/80',
-      barColor: 'bg-rose-600 dark:bg-rose-400',
+      badgeStyle: 'bg-rose-50 text-rose-900 border-rose-300',
+      barColor: 'bg-rose-700',
       icon: ShieldAlert,
-      headline: 'Multiple critical scam patterns detected. Do not transfer funds or sensitive data',
-      descriptor: 'Critical Scam Alert · Strong Danger',
+      headline:
+        'Elevated risk indicators were detected. Do not send money or sensitive data before verification.',
+      descriptor: 'Elevated Risk Indicators',
     },
   };
 
   const themeConfig = riskThemes[result.riskLevel];
   const RiskIcon = themeConfig.icon;
+  const modelLabel =
+    MODEL_LABELS[result.modelType || 'deterministic-nlp-rules'] ||
+    result.modelType ||
+    'Hybrid Risk Engine';
 
   const handleCopyReport = async () => {
     try {
@@ -75,6 +84,7 @@ export const ResultCard: React.FC<ResultCardProps> = ({ result, lastRecord }) =>
 ================================
 Risk Level: ${result.riskLevel} (${scorePercentage}%)
 Risk Score: ${result.score} (0.00 Safe to 1.00 Critical)
+Model Pipeline: ${modelLabel}
 Evaluated At: ${new Date(result.evaluatedAt).toLocaleString()}
 Company: ${lastRecord?.company || 'Not provided'}
 Email: ${lastRecord?.email || 'Not provided'}
@@ -98,7 +108,6 @@ Advisory Notice: This is an advisory risk indicator, not proof of fraud.`;
     }
   };
 
-  // Helper to format salary cleanly without forcing dollar sign
   const formatSalary = (rawSalary: string | null | undefined) => {
     if (!rawSalary) return null;
     const trimmed = rawSalary.trim();
@@ -109,65 +118,84 @@ Advisory Notice: This is an advisory risk indicator, not proof of fraud.`;
   return (
     <section
       id="result-section"
-      className="py-10 border-b border-zinc-200 dark:border-zinc-800 bg-zinc-50/60 dark:bg-zinc-950/40"
-      aria-label="Job Posting Analysis Results"
+      aria-labelledby="result-heading"
+      className="n3-section-anchor py-10 sm:py-12 border-t border-[#d9d6d0] bg-[#f2f0ea]/65"
     >
-      <div className="max-w-4xl mx-auto px-4 sm:px-6 animate-fade-in">
-        <div className="rounded-2xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-950 p-6 sm:p-8 shadow-sm">
+      <div className="n3-frame mx-auto max-w-6xl animate-fade-in">
+        <div className="n3-paper-card rounded-[24px] p-6 sm:p-9">
           {/* Header */}
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6 border-b border-zinc-100 dark:border-zinc-800">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6 border-b border-[#d9d6d0]">
             <div>
-              <div className="flex items-center gap-2 text-xs text-zinc-500 font-mono mb-1">
-                <span>Assessment Outcome</span>
-                <span>·</span>
-                <span className="capitalize">{result.stage === 'staging' ? 'Staging Demo' : 'Live Analysis'}</span>
+              <div className="flex flex-wrap items-center gap-2 text-xs text-[#63605b] font-mono mb-2">
+                <span className="rounded-md bg-[#f2f0ea] px-2 py-0.5 text-[#171717]">
+                  Assessment Outcome
+                </span>
+                <span className="rounded-md bg-[#f2f0ea] px-2 py-0.5">
+                  {result.stage === 'staging' ? 'Diagnostics' : 'Standard Check'}
+                </span>
+                <span className="inline-flex items-center gap-1 rounded-md bg-[#f2f0ea] px-2 py-0.5 text-[#171717]">
+                  <Cpu className="size-3.5 text-[#63605b] shrink-0" aria-hidden />
+                  <span>{modelLabel}</span>
+                </span>
                 {lastRecord && (
-                  <>
-                    <span>·</span>
-                    <span className="flex items-center gap-1">
-                      <Clock className="w-3.5 h-3.5 text-zinc-400" />
-                      {new Date(result.evaluatedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                  <span className="inline-flex items-center gap-1 rounded-md bg-[#f2f0ea] px-2 py-0.5 tabular-nums">
+                    <Clock className="size-3.5 text-[#63605b] shrink-0" aria-hidden />
+                    <span>
+                      {new Date(result.evaluatedAt).toLocaleTimeString([], {
+                        hour: '2-digit',
+                        minute: '2-digit',
+                      })}
                     </span>
-                  </>
+                  </span>
                 )}
               </div>
-              <h2 className="text-xl sm:text-2xl font-extrabold text-zinc-950 dark:text-zinc-50">
+              <h2
+                id="result-heading"
+                className="text-2xl sm:text-3xl font-semibold tracking-[-0.025em] text-[#171717]"
+              >
                 Job Posting Risk Assessment
               </h2>
             </div>
 
-            <div className="flex items-center gap-3">
-              {/* Accessible Semantic Color-Coded Risk Badge */}
+            <div className="flex items-center gap-3 shrink-0">
               <div
-                className={`inline-flex items-center gap-2 px-4 py-1.5 rounded-full border text-xs sm:text-sm font-bold tracking-wide shadow-xs ${themeConfig.badgeStyle}`}
+                className={`inline-flex items-center gap-2 px-4 py-2 rounded-full border text-xs sm:text-sm font-semibold tracking-wide ${themeConfig.badgeStyle}`}
                 role="status"
                 aria-label={`Assessed risk level: ${themeConfig.label}`}
               >
-                <RiskIcon className="w-4 h-4 shrink-0" />
+                <RiskIcon className="size-4 shrink-0" aria-hidden />
                 <span>{themeConfig.label}</span>
               </div>
 
-              {/* Copy Report Button with Feedback */}
               <button
                 type="button"
                 onClick={handleCopyReport}
                 aria-label="Copy full assessment report to clipboard"
-                className="p-2.5 rounded-xl border border-zinc-200 dark:border-zinc-800 hover:bg-zinc-100 dark:hover:bg-zinc-900 text-zinc-700 dark:text-zinc-300 transition-colors focus-visible:ring-2 focus-visible:ring-zinc-900 dark:focus-visible:ring-zinc-100 focus-visible:outline-none min-h-[38px] min-w-[38px] flex items-center justify-center relative"
                 title="Copy assessment report"
+                className="inline-flex min-h-[44px] items-center gap-1.5 rounded-full border border-[#d9d6d0] bg-[#f8f7f3] px-4 text-xs font-medium text-[#171717] hover:bg-[#f2f0ea] transition-colors cursor-pointer"
               >
-                {copied ? <Check className="w-4 h-4 text-emerald-600 dark:text-emerald-400" /> : <Copy className="w-4 h-4" />}
+                {copied ? (
+                  <>
+                    <Check className="size-4 text-emerald-700" aria-hidden />
+                    <span>Copied</span>
+                  </>
+                ) : (
+                  <>
+                    <Copy className="size-4 text-[#63605b]" aria-hidden />
+                    <span>Copy Report</span>
+                  </>
+                )}
               </button>
             </div>
           </div>
 
-          {/* Copy Notification Toast */}
           {copied && (
             <div
               role="status"
               aria-live="polite"
-              className="my-3 px-3.5 py-2 rounded-lg bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-300 dark:border-emerald-800 text-emerald-800 dark:text-emerald-200 text-xs flex items-center gap-2 animate-fade-in"
+              className="mt-4 px-4 py-2.5 rounded-xl bg-emerald-50 border border-emerald-300 text-emerald-900 text-xs font-medium flex items-center gap-2 animate-fade-in"
             >
-              <Check className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
+              <Check className="size-4 text-emerald-700 shrink-0" aria-hidden />
               <span>Full advisory report copied to clipboard.</span>
             </div>
           )}
@@ -175,58 +203,57 @@ Advisory Notice: This is an advisory risk indicator, not proof of fraud.`;
           {copyError && (
             <div
               role="alert"
-              className="my-3 px-3.5 py-2 rounded-lg bg-rose-50 dark:bg-rose-950/40 border border-rose-300 dark:border-rose-800 text-rose-800 dark:text-rose-200 text-xs"
+              className="mt-4 px-4 py-2.5 rounded-xl bg-rose-50 border border-rose-300 text-rose-900 text-xs font-medium"
             >
               {copyError}
             </div>
           )}
 
-          {/* Metadata String */}
+          {/* Metadata Strip */}
           {lastRecord && (lastRecord.company || lastRecord.email || lastRecord.salary) && (
-            <div className="py-2.5 px-3 my-4 rounded-xl bg-zinc-50 dark:bg-zinc-900/40 border border-zinc-200 dark:border-zinc-800/80 flex flex-wrap items-center gap-4 text-xs text-zinc-700 dark:text-zinc-300 font-medium">
+            <div className="mt-5 py-3 px-4 rounded-2xl bg-[#f8f7f3] border border-[#d9d6d0] flex flex-wrap items-center gap-x-6 gap-y-2 text-xs text-[#171717]">
               {lastRecord.company && (
                 <div className="flex items-center gap-1.5">
-                  <Building className="w-3.5 h-3.5 text-zinc-400" />
-                  <span className="text-zinc-400">Company:</span>
-                  <span className="font-semibold text-zinc-900 dark:text-zinc-100">{lastRecord.company}</span>
+                  <Building className="size-3.5 text-[#63605b]" aria-hidden />
+                  <span className="text-[#63605b]">Company:</span>
+                  <span className="font-semibold">{lastRecord.company}</span>
                 </div>
               )}
               {lastRecord.email && (
                 <div className="flex items-center gap-1.5 font-mono">
-                  <Mail className="w-3.5 h-3.5 text-zinc-400" />
-                  <span className="text-zinc-400 font-sans">Email:</span>
-                  <span className="text-zinc-900 dark:text-zinc-100">{lastRecord.email}</span>
+                  <Mail className="size-3.5 text-[#63605b]" aria-hidden />
+                  <span className="text-[#63605b] font-sans">Email:</span>
+                  <span>{lastRecord.email}</span>
                 </div>
               )}
               {lastRecord.salary && (
-                <div className="flex items-center gap-1.5 font-mono">
-                  <DollarSign className="w-3.5 h-3.5 text-zinc-400" />
-                  <span className="text-zinc-400 font-sans">Compensation:</span>
-                  <span className="text-zinc-900 dark:text-zinc-100">{formatSalary(lastRecord.salary)}</span>
+                <div className="flex items-center gap-1.5 font-mono tabular-nums">
+                  <DollarSign className="size-3.5 text-[#63605b]" aria-hidden />
+                  <span className="text-[#63605b] font-sans">Compensation:</span>
+                  <span>{formatSalary(lastRecord.salary)}</span>
                 </div>
               )}
             </div>
           )}
 
-          {/* Score as Color-Coded Progress Bar with Percentage and Severity Text */}
+          {/* Risk Score Progress Meter */}
           <div className="my-6">
-            <div className="flex items-center justify-between mb-2 text-xs">
-              <span className="font-semibold text-zinc-800 dark:text-zinc-200 flex items-center gap-2">
+            <div className="flex flex-wrap items-center justify-between gap-2 mb-2.5 text-sm">
+              <div className="font-semibold text-[#171717] flex items-center gap-2">
                 <span>Calculated Risk Score:</span>
-                <strong className="text-zinc-950 dark:text-zinc-50 font-mono text-sm tabular-nums">
-                  {result.score}
-                </strong>
-                <span className="text-zinc-500 font-normal">({scorePercentage}%)</span>
-              </span>
+                <strong className="font-mono text-base tabular-nums">{result.score}</strong>
+                <span className="text-[#63605b] font-normal tabular-nums">
+                  ({scorePercentage}%)
+                </span>
+              </div>
 
-              <span className="text-xs font-semibold text-zinc-700 dark:text-zinc-300">
+              <span className="text-xs font-semibold text-[#63605b] uppercase tracking-wider font-mono">
                 {themeConfig.descriptor}
               </span>
             </div>
 
-            {/* Semantic Progress Bar Track */}
             <div
-              className="w-full h-3 rounded-full bg-zinc-100 dark:bg-zinc-900 overflow-hidden border border-zinc-200 dark:border-zinc-800 p-0.5"
+              className="w-full h-3.5 rounded-full bg-[#f2f0ea] overflow-hidden border border-[#d9d6d0] p-0.5"
               role="progressbar"
               aria-valuenow={scorePercentage}
               aria-valuemin={0}
@@ -239,37 +266,41 @@ Advisory Notice: This is an advisory risk indicator, not proof of fraud.`;
               />
             </div>
 
-            <p className="mt-2 text-xs text-zinc-500 dark:text-zinc-400">{themeConfig.headline}</p>
+            <p className="mt-2.5 text-sm text-[#63605b]">{themeConfig.headline}</p>
           </div>
 
-          {/* Red Flags & Verification Steps Grid */}
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-5 pt-4 border-t border-zinc-100 dark:border-zinc-800">
-            {/* Red Flags List */}
-            <div className="bg-zinc-50 dark:bg-zinc-900/40 rounded-xl p-5 border border-zinc-200 dark:border-zinc-800">
-              <div className="flex items-center gap-2 mb-3 text-xs font-bold uppercase tracking-wider text-zinc-900 dark:text-zinc-100">
-                <AlertTriangle className="w-4 h-4 text-rose-500" />
+          {/* Red Flags & Verification Advice */}
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-5 pt-5 border-t border-[#d9d6d0]">
+            <div className="rounded-2xl bg-[#f8f7f3] border border-[#d9d6d0] p-5">
+              <div className="flex items-center gap-2 mb-3 text-xs font-semibold uppercase tracking-wider text-[#171717]">
+                <AlertTriangle className="size-4 text-rose-700 shrink-0" aria-hidden />
                 <span>Detected Red Flags ({result.redFlags.length})</span>
               </div>
-              <ul className="space-y-2.5 text-xs text-zinc-700 dark:text-zinc-300">
+              <ul className="space-y-2.5 text-sm text-[#171717]">
                 {result.redFlags.map((flag, idx) => (
                   <li key={idx} className="flex items-start gap-2.5 leading-relaxed">
-                    <span className="w-1.5 h-1.5 rounded-full bg-rose-500 mt-1.5 shrink-0" />
+                    <span
+                      aria-hidden
+                      className="size-1.5 rounded-full bg-rose-700 mt-2 shrink-0"
+                    />
                     <span>{flag}</span>
                   </li>
                 ))}
               </ul>
             </div>
 
-            {/* Recommended Advice List */}
-            <div className="bg-zinc-50 dark:bg-zinc-900/40 rounded-xl p-5 border border-zinc-200 dark:border-zinc-800">
-              <div className="flex items-center gap-2 mb-3 text-xs font-bold uppercase tracking-wider text-zinc-900 dark:text-zinc-100">
-                <ShieldCheck className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
+            <div className="rounded-2xl bg-[#f8f7f3] border border-[#d9d6d0] p-5">
+              <div className="flex items-center gap-2 mb-3 text-xs font-semibold uppercase tracking-wider text-[#171717]">
+                <ShieldCheck className="size-4 text-emerald-800 shrink-0" aria-hidden />
                 <span>Recommended Verification Steps ({result.advice.length})</span>
               </div>
-              <ul className="space-y-2.5 text-xs text-zinc-700 dark:text-zinc-300">
+              <ul className="space-y-2.5 text-sm text-[#171717]">
                 {result.advice.map((adv, idx) => (
                   <li key={idx} className="flex items-start gap-2.5 leading-relaxed">
-                    <span className="w-1.5 h-1.5 rounded-full bg-emerald-600 dark:bg-emerald-400 mt-1.5 shrink-0" />
+                    <span
+                      aria-hidden
+                      className="size-1.5 rounded-full bg-emerald-700 mt-2 shrink-0"
+                    />
                     <span>{adv}</span>
                   </li>
                 ))}
@@ -277,19 +308,20 @@ Advisory Notice: This is an advisory risk indicator, not proof of fraud.`;
             </div>
           </div>
 
-          {/* Diagnostic Factor Breakdown in Staging Mode */}
+          {/* Staging Diagnostic Rule Breakdown */}
           {result.factors && result.factors.length > 0 && (
-            <div className="mt-5 p-4 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-100/50 dark:bg-zinc-900/30 text-xs">
-              <div className="font-mono text-[11px] font-bold text-zinc-500 uppercase mb-2">
-                Staging Diagnostic Rule Breakdown
+            <div className="mt-5 p-4 sm:p-5 rounded-2xl border border-[#d9d6d0] bg-[#f2f0ea]">
+              <div className="font-mono text-xs font-semibold text-[#171717] uppercase tracking-wider mb-2.5">
+                Diagnostics Rule Factor Breakdown
               </div>
-              <div className="space-y-1.5 font-mono text-[11px] text-zinc-700 dark:text-zinc-300">
+              <div className="space-y-1.5 font-mono text-xs text-[#171717]">
                 {result.factors.map((factor, i) => (
                   <div key={i} className="flex flex-wrap items-center gap-2">
-                    <span className="font-semibold text-zinc-900 dark:text-zinc-100">{factor.id}</span>
-                    <span className="text-zinc-400">[{factor.severity}]</span>
-                    <span>·</span>
-                    <span className="text-zinc-500">{factor.description}</span>
+                    <span className="font-semibold text-[#171717]">{factor.id}</span>
+                    <span className="rounded-md border border-[#d9d6d0] bg-white px-2 py-0.5 text-[11px] text-[#63605b]">
+                      {factor.severity}
+                    </span>
+                    <span className="text-[#63605b]">{factor.description}</span>
                   </div>
                 ))}
               </div>

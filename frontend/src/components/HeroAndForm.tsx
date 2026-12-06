@@ -1,18 +1,26 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
-  ClipboardPaste,
-  Sparkles,
-  RotateCcw,
-  Loader2,
-  Check,
   AlertCircle,
+  ArrowRight,
   Briefcase,
-  Mail,
   Building,
+  Check,
+  ClipboardPaste,
   DollarSign,
+  Loader2,
+  Mail,
+  RotateCcw,
+  Sparkles,
 } from 'lucide-react';
 import { JobCheckInput } from '../../shared/contracts';
 import { EXAMPLE_JOBS } from '../data/examples';
+import {
+  FlipLabel,
+  HeroCopyConfig,
+  HeroMetricItem,
+  HeroSection,
+  HeroStageItem,
+} from './ui/syntra-hero';
 
 interface HeroAndFormProps {
   formData: JobCheckInput;
@@ -24,6 +32,62 @@ interface HeroAndFormProps {
   onClear: () => void;
 }
 
+const JOBSENTRY_HERO_COPY: HeroCopyConfig = {
+  eyebrow: 'Hybrid ML, Gemini & Rule Engine · Advisory Check',
+  headline: ['Verify every job', 'posting before', 'you share'],
+  accentWord: 'anything.',
+  body: 'Inspect raw job descriptions, recruiter email domains, compensation promises, and chat-channel traps before transferring fees or identity documents.',
+  primaryCta: 'Scan a Posting',
+  primaryHref: '#scanner',
+  secondaryCta: 'Inspect Research',
+  secondaryHref: '#research',
+};
+
+// Grounded verbatim in public/research-metrics.json & national reporting guidance
+const JOBSENTRY_HERO_METRICS: readonly HeroMetricItem[] = [
+  { value: '3,200', label: 'Held-out test postings', icon: 'chart' },
+  { value: '0.9863', label: 'Research ROC-AUC', icon: 'shield' },
+  { value: '1930', label: 'National fraud helpline', icon: 'alert' },
+];
+
+const JOBSENTRY_CORE_STAGES: readonly HeroStageItem[] = [
+  {
+    title: 'Posting Ingress',
+    items: ['Job Description', 'Recruiter Email', 'Stated Compensation'],
+    apps: ['Text', 'Email', 'Salary'],
+    icon: 'ingress',
+    side: 'right',
+  },
+  {
+    title: 'Pattern Extraction',
+    items: ['Free-mail Spoofing', 'Fee & Deposit Demands', 'Private Chat Redirects'],
+    apps: ['Domain', 'Rules', 'TF-IDF'],
+    icon: 'scan',
+    side: 'left',
+  },
+  {
+    title: 'Hybrid Risk Core',
+    items: ['Gemini + TF-IDF', 'Deterministic Rules', 'High-Risk Floor'],
+    apps: ['Gemini', 'TF-IDF', 'Rules'],
+    side: 'right',
+    main: true,
+  },
+  {
+    title: 'Threshold Calibration',
+    items: ['Validation Selected', 'Grouped Cross-Check', 'Audit Persistence'],
+    apps: ['Audit', 'Lock', 'Alert'],
+    icon: 'calibration',
+    side: 'left',
+  },
+  {
+    title: 'Advisory Outcome',
+    items: ['Risk Level Rating', 'Evidence Red Flags', 'Helpline 1930 Steps'],
+    apps: ['Shield', 'Audit', 'Helpline'],
+    icon: 'shield',
+    side: 'right',
+  },
+];
+
 export const HeroAndForm: React.FC<HeroAndFormProps> = ({
   formData,
   setFormData,
@@ -33,11 +97,10 @@ export const HeroAndForm: React.FC<HeroAndFormProps> = ({
   fieldErrors,
   onClear,
 }) => {
-  const [showExampleMenu, setShowExampleMenu] = useState<boolean>(false);
-  const [pasteSuccess, setPasteSuccess] = useState<boolean>(false);
+  const [showExampleMenu, setShowExampleMenu] = useState(false);
+  const [pasteSuccess, setPasteSuccess] = useState(false);
   const exampleMenuRef = useRef<HTMLDivElement>(null);
 
-  // Close example menu on click outside or Escape
   useEffect(() => {
     function handleClickOutside(event: MouseEvent) {
       if (exampleMenuRef.current && !exampleMenuRef.current.contains(event.target as Node)) {
@@ -88,7 +151,7 @@ export const HeroAndForm: React.FC<HeroAndFormProps> = ({
         setTimeout(() => setPasteSuccess(false), 2000);
       }
     } catch {
-      // Clipboard read permission denied or unsupported
+      // Clipboard read permission denied or unsupported in this browser context
     }
   };
 
@@ -97,266 +160,305 @@ export const HeroAndForm: React.FC<HeroAndFormProps> = ({
     onAnalyze();
   };
 
+  const hasAnyInput = Boolean(
+    formData.jobText || formData.email || formData.company || formData.salary
+  );
+
   return (
-    <section id="scanner" className="relative pt-8 sm:pt-12 pb-12 sm:pb-14 border-b border-zinc-200 dark:border-zinc-800">
-      <div className="max-w-4xl mx-auto px-4 sm:px-6">
-        {/* Editorial Hero Header */}
-        <div className="text-center space-y-3 mb-8 sm:mb-10 animate-text-reveal">
-          <div className="text-xs font-mono text-zinc-500 uppercase tracking-widest flex items-center justify-center gap-2">
-            <span>Pre-Application Job Scam Scanner</span>
-            <span>·</span>
-            <span>Free Advisory Check</span>
-          </div>
+    <>
+      <HeroSection
+        copy={JOBSENTRY_HERO_COPY}
+        metrics={JOBSENTRY_HERO_METRICS}
+        stages={JOBSENTRY_CORE_STAGES}
+        coreLabel="JobSentry Core"
+      />
 
-          <h1 className="text-3xl sm:text-5xl font-extrabold tracking-tight text-zinc-950 dark:text-zinc-50 leading-tight [text-wrap:balance]">
-            Check any job posting before you apply.
-          </h1>
-
-          <p className="text-sm sm:text-base text-zinc-600 dark:text-zinc-400 max-w-xl mx-auto font-normal [text-wrap:balance]">
-            Spot suspicious recruiter emails, upfront fee traps, and unmonitored chat channels in seconds.
-          </p>
-        </div>
-
-        {/* Global Error Banner */}
-        {errorMessage && (
-          <div
-            role="alert"
-            aria-live="assertive"
-            className="mb-6 p-4 rounded-xl border border-rose-300 dark:border-rose-900 bg-rose-50 dark:bg-rose-950/40 text-rose-800 dark:text-rose-200 flex items-start gap-3 animate-fade-in text-xs sm:text-sm"
-          >
-            <AlertCircle className="w-5 h-5 text-rose-600 dark:text-rose-400 shrink-0 mt-0.5" />
+      <section
+        id="scanner"
+        aria-labelledby="scanner-heading"
+        className="n3-section-anchor relative border-t border-[#d9d6d0] py-12 sm:py-16"
+      >
+        <div className="n3-frame mx-auto max-w-6xl">
+          <div className="mb-8 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
             <div>
-              <strong className="font-semibold block mb-0.5">Please check your submission:</strong>
-              <span>{errorMessage}</span>
-            </div>
-          </div>
-        )}
-
-        {/* Main Analysis Form */}
-        <form
-          onSubmit={handleSubmit}
-          className="bg-white dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 rounded-2xl p-5 sm:p-7 shadow-sm transition-colors"
-        >
-          {/* Header & Quick Action Buttons */}
-          <div className="flex flex-wrap items-center justify-between gap-3 mb-3">
-            <label
-              htmlFor="jobText"
-              className="flex items-center gap-2 text-xs sm:text-sm font-semibold text-zinc-900 dark:text-zinc-100 cursor-pointer"
-            >
-              <Briefcase className="w-4 h-4 text-zinc-500" />
-              <span>Job Description / Posting Text</span>
-              <span className="text-rose-600 dark:text-rose-400 font-bold text-xs">*Required</span>
-            </label>
-
-            <div className="flex items-center gap-2">
-              {/* Paste Button */}
-              <button
-                type="button"
-                onClick={handlePasteClipboard}
-                aria-label="Paste job description from clipboard"
-                className="text-xs px-3 py-2 rounded-lg border border-zinc-200 dark:border-zinc-800 hover:bg-zinc-100 dark:hover:bg-zinc-900 text-zinc-700 dark:text-zinc-300 flex items-center gap-1.5 transition-colors focus-visible:ring-2 focus-visible:ring-zinc-900 dark:focus-visible:ring-zinc-100 focus-visible:outline-none min-h-[36px]"
+              <p className="font-mono text-xs uppercase tracking-[0.18em] text-[#63605b]">
+                01 · Interactive Posting Scanner
+              </p>
+              <h2
+                id="scanner-heading"
+                className="mt-2 text-2xl sm:text-3xl font-semibold tracking-[-0.025em] text-[#171717]"
               >
-                {pasteSuccess ? (
-                  <>
-                    <Check className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
-                    <span className="font-medium text-emerald-600 dark:text-emerald-400">Pasted!</span>
-                  </>
-                ) : (
-                  <>
-                    <ClipboardPaste className="w-3.5 h-3.5 text-zinc-500" />
-                    <span>Paste</span>
-                  </>
-                )}
-              </button>
+                Review a job posting before you apply
+              </h2>
+            </div>
+            <p className="text-sm text-[#63605b] max-w-md">
+              Results are advisory risk indicators combining rule-based checks, TF-IDF features, and AI evaluation.
+            </p>
+          </div>
 
-              {/* Try Example Dropdown */}
-              <div className="relative" ref={exampleMenuRef}>
+          {errorMessage && (
+            <div
+              role="alert"
+              aria-live="assertive"
+              className="mb-6 rounded-2xl border border-rose-300 bg-rose-50 px-5 py-4 text-rose-900 flex items-start gap-3 animate-fade-in text-sm"
+            >
+              <AlertCircle className="size-5 text-rose-700 shrink-0 mt-0.5" aria-hidden />
+              <div>
+                <strong className="font-semibold block">Unable to complete scan</strong>
+                <span className="mt-0.5 block text-rose-800">{errorMessage}</span>
+              </div>
+            </div>
+          )}
+
+          <form
+            onSubmit={handleSubmit}
+            noValidate
+            className="n3-paper-card rounded-[24px] p-5 sm:p-8"
+          >
+            {/* Label row & utility controls */}
+            <div className="relative flex flex-wrap items-center justify-between gap-3 mb-3">
+              <label
+                htmlFor="jobText"
+                className="flex items-center gap-2 text-sm font-semibold text-[#171717] cursor-pointer"
+              >
+                <Briefcase className="size-4 text-[#63605b]" aria-hidden />
+                <span>Job Description / Posting Text</span>
+                <span className="rounded-full bg-[#ff7a2f]/20 px-2.5 py-0.5 text-xs font-semibold text-[#171717]">
+                  Required
+                </span>
+              </label>
+
+              <div className="flex flex-wrap items-center gap-2" ref={exampleMenuRef}>
                 <button
                   type="button"
-                  onClick={() => setShowExampleMenu(!showExampleMenu)}
-                  aria-label="Select an example job posting to test"
-                  aria-expanded={showExampleMenu}
-                  className="text-xs px-3 py-2 rounded-lg border border-zinc-300 dark:border-zinc-700 hover:bg-zinc-100 dark:hover:bg-zinc-900 text-zinc-900 dark:text-zinc-100 font-medium flex items-center gap-1.5 transition-colors focus-visible:ring-2 focus-visible:ring-zinc-900 dark:focus-visible:ring-zinc-100 focus-visible:outline-none min-h-[36px]"
+                  onClick={handlePasteClipboard}
+                  aria-label="Paste job description from clipboard"
+                  className="inline-flex min-h-[44px] items-center gap-1.5 rounded-full border border-[#d9d6d0] bg-[#f8f7f3] px-4 text-xs font-medium text-[#171717] hover:bg-[#f2f0ea] transition-colors cursor-pointer"
                 >
-                  <Sparkles className="w-3.5 h-3.5 text-zinc-500" />
-                  <span>Try Example</span>
+                  {pasteSuccess ? (
+                    <>
+                      <Check className="size-3.5 text-emerald-700" aria-hidden />
+                      <span className="text-emerald-800 font-semibold">Pasted</span>
+                    </>
+                  ) : (
+                    <>
+                      <ClipboardPaste className="size-3.5 text-[#63605b]" aria-hidden />
+                      <span>Paste</span>
+                    </>
+                  )}
                 </button>
 
-                {/* Example Menu Dropdown */}
-                {showExampleMenu && (
-                  <div
-                    className="absolute right-0 sm:right-0 top-full mt-2 w-80 max-w-[calc(100vw-2rem)] rounded-xl bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 shadow-xl z-50 p-2 space-y-1 animate-fade-in"
-                    role="menu"
-                    aria-label="Example job posting scenarios"
+                <div>
+                  <button
+                    type="button"
+                    onClick={() => setShowExampleMenu((v) => !v)}
+                    aria-label="Load an example job posting scenario"
+                    aria-haspopup="menu"
+                    aria-expanded={showExampleMenu}
+                    className="inline-flex min-h-[44px] items-center gap-1.5 rounded-full border border-[#171717] bg-white px-4 text-xs font-semibold text-[#171717] hover:bg-[#f2f0ea] transition-colors cursor-pointer"
                   >
-                    <div className="px-2 py-1 text-[11px] font-mono uppercase text-zinc-400 border-b border-zinc-100 dark:border-zinc-800">
-                      Choose a Test Scenario
+                    <Sparkles className="size-3.5 text-[#c94a06]" aria-hidden />
+                    <span>Try Example</span>
+                  </button>
+
+                  {showExampleMenu && (
+                    <div
+                      role="menu"
+                      aria-label="Example job posting scenarios"
+                      className="absolute inset-x-0 sm:inset-x-auto sm:right-0 top-full mt-2 sm:w-80 rounded-2xl border border-[#d9d6d0] bg-white p-2 shadow-[0_24px_48px_-20px_rgba(23,23,23,0.22)] z-40 space-y-1 animate-fade-in"
+                    >
+                      <div className="px-3 py-1.5 font-mono text-[11px] uppercase tracking-wider text-[#63605b] border-b border-[#d9d6d0]">
+                        Test Scenarios
+                      </div>
+                      {EXAMPLE_JOBS.map((ex, idx) => (
+                        <button
+                          key={ex.title}
+                          type="button"
+                          role="menuitem"
+                          onClick={() => handleApplyExample(idx)}
+                          className="w-full text-left px-3 py-2.5 rounded-xl hover:bg-[#f8f7f3] transition-colors flex flex-col gap-0.5 min-h-[44px] cursor-pointer"
+                        >
+                          <span className="text-xs font-semibold text-[#171717]">{ex.title}</span>
+                          <span className="text-[11px] text-[#63605b]">{ex.subtitle}</span>
+                        </button>
+                      ))}
                     </div>
-                    {EXAMPLE_JOBS.map((ex, idx) => (
-                      <button
-                        key={idx}
-                        type="button"
-                        role="menuitem"
-                        onClick={() => handleApplyExample(idx)}
-                        className="w-full text-left p-2.5 rounded-lg text-xs hover:bg-zinc-100 dark:hover:bg-zinc-800 transition-colors flex flex-col focus-visible:ring-2 focus-visible:ring-zinc-900 dark:focus-visible:ring-zinc-100 focus-visible:outline-none"
-                      >
-                        <span className="font-semibold text-zinc-900 dark:text-zinc-100">{ex.title}</span>
-                        <span className="text-[11px] text-zinc-500 mt-0.5">{ex.subtitle}</span>
-                      </button>
-                    ))}
-                  </div>
+                  )}
+                </div>
+
+                {hasAnyInput && (
+                  <button
+                    type="button"
+                    onClick={onClear}
+                    aria-label="Clear all form fields"
+                    title="Clear all fields"
+                    className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-full border border-[#d9d6d0] bg-white text-[#63605b] hover:text-[#171717] hover:bg-[#f2f0ea] transition-colors cursor-pointer"
+                  >
+                    <RotateCcw className="size-4" aria-hidden />
+                  </button>
+                )}
+              </div>
+            </div>
+
+            {/* Job Description Textarea */}
+            <div className="mb-5">
+              <textarea
+                id="jobText"
+                name="jobText"
+                rows={6}
+                required
+                value={formData.jobText || ''}
+                onChange={(e) => handleInputChange('jobText', e.target.value)}
+                aria-invalid={Boolean(fieldErrors.jobText)}
+                aria-describedby={
+                  fieldErrors.jobText ? 'jobText-help jobText-error' : 'jobText-help'
+                }
+                placeholder="Paste the full job posting, email offer, LinkedIn message, or recruiter instructions here..."
+                className={`w-full rounded-2xl border bg-[#f8f7f3] px-4 py-3.5 text-[1rem] leading-relaxed text-[#171717] placeholder:text-[#63605b]/75 resize-y transition-colors ${
+                  fieldErrors.jobText
+                    ? 'border-rose-600'
+                    : 'border-[#d9d6d0] hover:border-[#b9b4aa] focus:bg-white'
+                }`}
+              />
+              <p id="jobText-help" className="mt-1.5 text-xs text-[#63605b]">
+                Include interview channel instructions (WhatsApp, Telegram, Teams) and any fee or equipment mentions for stronger detection.
+              </p>
+              {fieldErrors.jobText && (
+                <p
+                  id="jobText-error"
+                  className="mt-1.5 text-xs font-medium text-rose-800 flex items-center gap-1.5"
+                >
+                  <AlertCircle className="size-3.5 shrink-0" aria-hidden />
+                  <span>{fieldErrors.jobText}</span>
+                </p>
+              )}
+            </div>
+
+            {/* Optional Metadata Grid */}
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-6">
+              <div>
+                <label
+                  htmlFor="email"
+                  className="flex items-center gap-1.5 text-xs font-semibold text-[#171717] mb-1.5"
+                >
+                  <Mail className="size-3.5 text-[#63605b]" aria-hidden />
+                  <span>Recruiter Email</span>
+                  <span className="font-normal text-[#63605b]">(optional)</span>
+                </label>
+                <input
+                  id="email"
+                  name="email"
+                  type="email"
+                  inputMode="email"
+                  autoComplete="email"
+                  autoCapitalize="none"
+                  autoCorrect="off"
+                  spellCheck={false}
+                  value={formData.email || ''}
+                  onChange={(e) => handleInputChange('email', e.target.value)}
+                  aria-invalid={Boolean(fieldErrors.email)}
+                  aria-describedby={fieldErrors.email ? 'email-error' : undefined}
+                  placeholder="recruiter@company.com"
+                  className={`w-full min-h-[46px] rounded-xl border bg-[#f8f7f3] px-3.5 py-2.5 text-[1rem] text-[#171717] placeholder:text-[#63605b]/70 focus:bg-white transition-colors ${
+                    fieldErrors.email ? 'border-rose-600' : 'border-[#d9d6d0]'
+                  }`}
+                />
+                {fieldErrors.email && (
+                  <p
+                    id="email-error"
+                    className="mt-1.5 text-xs font-medium text-rose-800 flex items-center gap-1"
+                  >
+                    <AlertCircle className="size-3.5 shrink-0" aria-hidden />
+                    <span>{fieldErrors.email}</span>
+                  </p>
                 )}
               </div>
 
-              {/* Clear Form Button */}
-              {(formData.jobText || formData.email || formData.company || formData.salary) && (
-                <button
-                  type="button"
-                  onClick={onClear}
-                  aria-label="Clear all form fields"
-                  className="p-2 rounded-lg text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-100 transition-colors focus-visible:ring-2 focus-visible:ring-zinc-900 dark:focus-visible:ring-zinc-100 focus-visible:outline-none min-h-[36px] min-w-[36px] flex items-center justify-center"
-                  title="Clear all fields"
+              <div>
+                <label
+                  htmlFor="company"
+                  className="flex items-center gap-1.5 text-xs font-semibold text-[#171717] mb-1.5"
                 >
-                  <RotateCcw className="w-4 h-4" />
-                </button>
-              )}
-            </div>
-          </div>
+                  <Building className="size-3.5 text-[#63605b]" aria-hidden />
+                  <span>Company Name</span>
+                  <span className="font-normal text-[#63605b]">(optional)</span>
+                </label>
+                <input
+                  id="company"
+                  name="company"
+                  type="text"
+                  autoComplete="organization"
+                  value={formData.company || ''}
+                  onChange={(e) => handleInputChange('company', e.target.value)}
+                  placeholder="e.g. Stripe, Acme Corp"
+                  className="w-full min-h-[46px] rounded-xl border border-[#d9d6d0] bg-[#f8f7f3] px-3.5 py-2.5 text-[1rem] text-[#171717] placeholder:text-[#63605b]/70 focus:bg-white transition-colors"
+                />
+              </div>
 
-          {/* Text Area Input */}
-          <div className="mb-4">
-            <textarea
-              id="jobText"
-              name="jobText"
-              rows={6}
-              value={formData.jobText || ''}
-              onChange={(e) => handleInputChange('jobText', e.target.value)}
-              placeholder="Paste the full job posting, email offer, LinkedIn message, or Telegram task description here..."
-              className={`w-full px-4 py-3 rounded-xl bg-zinc-50 dark:bg-zinc-900/60 border text-zinc-900 dark:text-zinc-100 placeholder:text-zinc-400 focus:outline-none text-base sm:text-xs transition-all resize-y ${
-                fieldErrors.jobText
-                  ? 'border-rose-500 focus:ring-2 focus:ring-rose-500'
-                  : 'border-zinc-200 dark:border-zinc-800 focus:border-zinc-400 dark:focus:border-zinc-600 focus:ring-2 focus:ring-zinc-400'
-              }`}
-            />
-            {fieldErrors.jobText && (
-              <p className="mt-1.5 text-xs text-rose-600 dark:text-rose-400 font-medium flex items-center gap-1">
-                <AlertCircle className="w-3.5 h-3.5" />
-                <span>{fieldErrors.jobText}</span>
+              <div>
+                <label
+                  htmlFor="salary"
+                  className="flex items-center gap-1.5 text-xs font-semibold text-[#171717] mb-1.5"
+                >
+                  <DollarSign className="size-3.5 text-[#63605b]" aria-hidden />
+                  <span>Stated Salary / Pay</span>
+                  <span className="font-normal text-[#63605b]">(optional)</span>
+                </label>
+                <input
+                  id="salary"
+                  name="salary"
+                  type="text"
+                  inputMode="decimal"
+                  value={formData.salary || ''}
+                  onChange={(e) => handleInputChange('salary', e.target.value)}
+                  aria-invalid={Boolean(fieldErrors.salary)}
+                  aria-describedby={fieldErrors.salary ? 'salary-error' : undefined}
+                  placeholder="e.g. 85000 or $85,000"
+                  className={`w-full min-h-[46px] rounded-xl border bg-[#f8f7f3] px-3.5 py-2.5 text-[1rem] text-[#171717] placeholder:text-[#63605b]/70 focus:bg-white transition-colors ${
+                    fieldErrors.salary ? 'border-rose-600' : 'border-[#d9d6d0]'
+                  }`}
+                />
+                {fieldErrors.salary && (
+                  <p
+                    id="salary-error"
+                    className="mt-1.5 text-xs font-medium text-rose-800 flex items-center gap-1"
+                  >
+                    <AlertCircle className="size-3.5 shrink-0" aria-hidden />
+                    <span>{fieldErrors.salary}</span>
+                  </p>
+                )}
+              </div>
+            </div>
+
+            {/* Submit Bar */}
+            <div className="flex flex-col sm:flex-row items-center justify-between gap-4 pt-5 border-t border-[#d9d6d0]">
+              <p className="text-xs text-[#63605b] order-2 sm:order-1">
+                Analyzed postings are logged in your audit history for review and JSON export.
               </p>
-            )}
-          </div>
 
-          {/* Metadata Grid (Email, Company, Salary) */}
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5 mb-6">
-            {/* Recruiter Email */}
-            <div>
-              <label
-                htmlFor="email"
-                className="block text-xs font-semibold text-zinc-700 dark:text-zinc-300 mb-1.5 flex items-center gap-1.5"
-              >
-                <Mail className="w-3.5 h-3.5 text-zinc-500" />
-                <span>Recruiter Email</span>
-                <span className="text-zinc-400 text-[11px] font-normal">(optional)</span>
-              </label>
-              <input
-                type="email"
-                id="email"
-                name="email"
-                value={formData.email || ''}
-                onChange={(e) => handleInputChange('email', e.target.value)}
-                placeholder="recruiter@company.com"
-                className={`w-full px-3.5 py-2.5 rounded-xl bg-zinc-50 dark:bg-zinc-900/60 border text-zinc-900 dark:text-zinc-100 placeholder:text-zinc-400 focus:outline-none text-base sm:text-xs transition-all ${
-                  fieldErrors.email
-                    ? 'border-rose-500 focus:ring-2 focus:ring-rose-500'
-                    : 'border-zinc-200 dark:border-zinc-800 focus:border-zinc-400 focus:ring-1 focus:ring-zinc-400'
+              <button
+                type="submit"
+                disabled={isLoading}
+                className={`n3-flip order-1 sm:order-2 w-full sm:w-auto inline-flex min-h-[48px] items-center justify-center rounded-full bg-[#ff7a2f] px-7 text-[15px] font-semibold text-[#171717] transition-opacity cursor-pointer ${
+                  isLoading ? 'opacity-75 cursor-not-allowed' : ''
                 }`}
-              />
-              {fieldErrors.email && (
-                <p className="mt-1 text-xs text-rose-600 dark:text-rose-400 font-medium flex items-center gap-1">
-                  <AlertCircle className="w-3 h-3" />
-                  <span>{fieldErrors.email}</span>
-                </p>
-              )}
-            </div>
-
-            {/* Company Name */}
-            <div>
-              <label
-                htmlFor="company"
-                className="block text-xs font-semibold text-zinc-700 dark:text-zinc-300 mb-1.5 flex items-center gap-1.5"
               >
-                <Building className="w-3.5 h-3.5 text-zinc-500" />
-                <span>Company Name</span>
-                <span className="text-zinc-400 text-[11px] font-normal">(optional)</span>
-              </label>
-              <input
-                type="text"
-                id="company"
-                name="company"
-                value={formData.company || ''}
-                onChange={(e) => handleInputChange('company', e.target.value)}
-                placeholder="e.g. Stripe, Acme Corp"
-                className="w-full px-3.5 py-2.5 rounded-xl bg-zinc-50 dark:bg-zinc-900/60 border border-zinc-200 dark:border-zinc-800 text-zinc-900 dark:text-zinc-100 placeholder:text-zinc-400 focus:outline-none focus:border-zinc-400 focus:ring-1 focus:ring-zinc-400 text-base sm:text-xs transition-all"
-              />
+                {isLoading ? (
+                  <span className="inline-flex items-center gap-2">
+                    <Loader2 className="size-4 animate-spin" aria-hidden />
+                    <span>Analyzing Posting...</span>
+                  </span>
+                ) : (
+                  <FlipLabel className="gap-2">
+                    Analyze Job Posting
+                    <ArrowRight className="size-4" strokeWidth={2} aria-hidden />
+                  </FlipLabel>
+                )}
+              </button>
             </div>
-
-            {/* Salary / Compensation */}
-            <div>
-              <label
-                htmlFor="salary"
-                className="block text-xs font-semibold text-zinc-700 dark:text-zinc-300 mb-1.5 flex items-center gap-1.5"
-              >
-                <DollarSign className="w-3.5 h-3.5 text-zinc-500" />
-                <span>Salary / Pay</span>
-                <span className="text-zinc-400 text-[11px] font-normal">(optional)</span>
-              </label>
-              <input
-                type="text"
-                id="salary"
-                name="salary"
-                value={formData.salary || ''}
-                onChange={(e) => handleInputChange('salary', e.target.value)}
-                placeholder="e.g. 85000 or $85,000"
-                className={`w-full px-3.5 py-2.5 rounded-xl bg-zinc-50 dark:bg-zinc-900/60 border text-zinc-900 dark:text-zinc-100 placeholder:text-zinc-400 focus:outline-none text-base sm:text-xs transition-all ${
-                  fieldErrors.salary
-                    ? 'border-rose-500 focus:ring-2 focus:ring-rose-500'
-                    : 'border-zinc-200 dark:border-zinc-800 focus:border-zinc-400 focus:ring-1 focus:ring-zinc-400'
-                }`}
-              />
-              {fieldErrors.salary && (
-                <p className="mt-1 text-xs text-rose-600 dark:text-rose-400 font-medium flex items-center gap-1">
-                  <AlertCircle className="w-3 h-3" />
-                  <span>{fieldErrors.salary}</span>
-                </p>
-              )}
-            </div>
-          </div>
-
-          {/* Form Actions */}
-          <div className="flex flex-col sm:flex-row items-center justify-between gap-4 pt-3 border-t border-zinc-100 dark:border-zinc-800">
-            <div className="text-xs text-zinc-500 flex items-center gap-2 order-2 sm:order-1">
-              <span>All analyses are saved in your local scan history.</span>
-            </div>
-
-            <button
-              type="submit"
-              disabled={isLoading}
-              className={`w-full sm:w-auto px-7 py-3 rounded-xl font-bold text-sm text-white dark:text-zinc-950 bg-zinc-950 dark:bg-zinc-100 hover:opacity-90 transition-all flex items-center justify-center gap-2.5 order-1 sm:order-2 focus-visible:ring-2 focus-visible:ring-zinc-900 dark:focus-visible:ring-zinc-100 focus-visible:outline-none min-h-[44px] ${
-                isLoading ? 'opacity-70 cursor-not-allowed' : 'active:scale-[0.98]'
-              }`}
-            >
-              {isLoading ? (
-                <>
-                  <Loader2 className="w-4 h-4 animate-spin text-white dark:text-zinc-950" />
-                  <span>Analyzing Posting...</span>
-                </>
-              ) : (
-                <span>Analyze Job Posting</span>
-              )}
-            </button>
-          </div>
-        </form>
-      </div>
-    </section>
+          </form>
+        </div>
+      </section>
+    </>
   );
 };

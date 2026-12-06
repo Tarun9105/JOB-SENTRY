@@ -30,12 +30,13 @@ export function getApiBaseUrl(): string {
     return envUrl.trim().replace(/\/+$/, '');
   }
 
-  // 3. Fallback for Cloudflare Pages if variable wasn't injected at build time
+  // 3. Fallback for Cloudflare Pages (*.pages.dev) or Workers Static Assets (*.workers.dev)
   if (
     typeof window !== 'undefined' &&
-    window.location.hostname.endsWith('pages.dev')
+    (window.location.hostname.endsWith('pages.dev') ||
+      window.location.hostname.endsWith('workers.dev'))
   ) {
-    return 'https://jobsentry-api.onrender.com';
+    return 'https://job-sentry.onrender.com';
   }
 
   return '';

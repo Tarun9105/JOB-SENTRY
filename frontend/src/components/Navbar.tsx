@@ -1,62 +1,97 @@
-import React, { useState, useEffect, useRef } from 'react';
-import { Sun, Moon, Server, Menu, X, SlidersHorizontal, Check, Globe } from 'lucide-react';
+import React, { useEffect, useRef, useState } from 'react';
+import {
+  AnimatePresence,
+  LazyMotion,
+  domAnimation,
+  m,
+  useReducedMotion,
+} from 'motion/react';
+import {
+  Activity,
+  ArrowRight,
+  Check,
+  Menu,
+  RotateCcw,
+  Server,
+  SlidersHorizontal,
+  X,
+} from 'lucide-react';
 import { AppStage } from '../../shared/contracts';
 import { getApiBaseUrl, setCustomApiUrl } from '../services/api';
+import { EASE, FlipLabel, SyntraMark } from './ui/syntra-hero';
 
 interface NavbarProps {
-  theme: 'dark' | 'light';
-  setTheme: (t: 'dark' | 'light') => void;
   stage: AppStage;
   setStage: (s: AppStage) => void;
   simulateOffline: boolean;
   setSimulateOffline: (val: boolean) => void;
 }
 
+interface HealthCheckState {
+  status: 'idle' | 'checking' | 'ok' | 'error';
+  message: string;
+}
+
+const NAV_LINKS = [
+  { label: 'Scanner', href: '#scanner' },
+  { label: 'Research', href: '#research' },
+  { label: 'Workflow', href: '#how-it-works' },
+  { label: 'Scam Patterns', href: '#common-scams' },
+  { label: 'Helpline 1930', href: '#helpline' },
+  { label: 'History', href: '#history' },
+] as const;
+
 export const Navbar: React.FC<NavbarProps> = ({
-  theme,
-  setTheme,
   stage,
   setStage,
   simulateOffline,
   setSimulateOffline,
 }) => {
-  const [mobileMenuOpen, setMobileMenuOpen] = useState<boolean>(false);
-  const [demoMenuOpen, setDemoMenuOpen] = useState<boolean>(false);
-  const demoMenuRef = useRef<HTMLDivElement>(null);
+  const [scrolled, setScrolled] = useState(false);
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [settingsOpen, setSettingsOpen] = useState(false);
+  const [apiUrlInput, setApiUrlInput] = useState<string>(() => getApiBaseUrl());
+  const [healthState, setHealthState] = useState<HealthCheckState>({
+    status: 'idle',
+    message: '',
+  });
 
-  const [backendUrl, setBackendUrl] = useState<string>(getApiBaseUrl());
-  const [connectionStatus, setConnectionStatus] = useState<'idle' | 'checking' | 'healthy' | 'error'>('idle');
+  const wrapRef = useRef<HTMLDivElement>(null);
+  const settingsRef = useRef<HTMLDivElement>(null);
+  const reduceMotion = useReducedMotion();
 
-  const testBackendConnection = async (targetUrl: string) => {
-    setConnectionStatus('checking');
-    try {
-      const trimmed = targetUrl.trim().replace(/\/+$/, '');
-      const res = await fetch(`${trimmed}/api/health`);
-      if (res.ok) {
-        setConnectionStatus('healthy');
-      } else {
-        setConnectionStatus('error');
-      }
-    } catch {
-      setConnectionStatus('error');
-    }
-  };
+  useEffect(() => {
+    const handleScroll = () => setScrolled(window.scrollY > 12);
+    handleScroll();
+    window.addEventListener('scroll', handleScroll, { passive: true });
+    return () => window.removeEventListener('scroll', handleScroll);
+  }, []);
 
-  const handleSaveBackendUrl = () => {
-    setCustomApiUrl(backendUrl);
-    testBackendConnection(backendUrl);
-  };
+  useEffect(() => {
+    const el = wrapRef.current;
+    const root = el?.closest<HTMLElement>('.n3-root');
+    if (!el || !root) return;
 
-  // Close demo dropdown on click outside or Escape
+    const measure = () => {
+      root.style.setProperty('--n3-nav-space', `${el.getBoundingClientRect().height}px`);
+    };
+    const observer = new ResizeObserver(measure);
+    measure();
+    observer.observe(el);
+    document.fonts?.ready.then(measure);
+
+    return () => observer.disconnect();
+  }, []);
+
   useEffect(() => {
     function handleClickOutside(event: MouseEvent) {
-      if (demoMenuRef.current && !demoMenuRef.current.contains(event.target as Node)) {
-        setDemoMenuOpen(false);
+      if (settingsRef.current && !settingsRef.current.contains(event.target as Node)) {
+        setSettingsOpen(false);
       }
     }
     function handleKeyDown(event: KeyboardEvent) {
       if (event.key === 'Escape') {
-        setDemoMenuOpen(false);
+        setSettingsOpen(false);
         setMobileMenuOpen(false);
       }
     }
@@ -68,296 +103,319 @@ export const Navbar: React.FC<NavbarProps> = ({
     };
   }, []);
 
+  const testBackendConnection = async (overrideUrl?: string) => {
+    const targetUrl = (overrideUrl !== undefined ? overrideUrl : apiUrlInput)
+      .trim()
+      .replace(/\/+$/, '');
+    setCustomApiUrl(targetUrl);
+    setApiUrlInput(targetUrl || getApiBaseUrl());
+
+    const activeBase = targetUrl || getApiBaseUrl();
+    setHealthState({ status: 'checking', message: 'Checking /api/health...' });
+
+    try {
+      const res = await fetch(`${activeBase}/api/health`);
+      const contentType = res.headers.get('content-type') || '';
+      if (!res.ok || !contentType.includes('application/json')) {
+        setHealthState({
+          status: 'error',
+          message: `HTTP ${res.status} (${contentType || 'non-JSON response'})`,
+        });
+        return;
+      }
+      const data = await res.json();
+      setHealthState({
+        status: 'ok',
+        message: `Connected (${data.geminiConfigured ? 'Gemini 3.8 + rules' : 'Deterministic rules'})`,
+      });
+    } catch (err) {
+      setHealthState({
+        status: 'error',
+        message: err instanceof Error ? err.message : 'Unable to reach backend endpoint.',
+      });
+    }
+  };
+
+  const handleResetEndpoint = () => {
+    setCustomApiUrl('');
+    const fallback = getApiBaseUrl();
+    setApiUrlInput(fallback);
+    setHealthState({
+      status: 'idle',
+      message: fallback ? `Reset to ${fallback}` : 'Using same-origin /api routes',
+    });
+  };
+
+  const diagnosticsActive = stage === 'staging' || simulateOffline;
+
   return (
-    <header className="sticky top-0 z-40 w-full border-b border-zinc-200 dark:border-zinc-800 bg-white/95 dark:bg-zinc-950/95 backdrop-blur-md transition-colors">
-      <div className="max-w-6xl mx-auto px-4 sm:px-6 h-14 flex items-center justify-between gap-4 sm:gap-8">
-        {/* Zone 1: Brand Wordmark */}
-        <a
-          href="/"
-          className="text-base font-bold tracking-tight text-zinc-950 dark:text-zinc-50 whitespace-nowrap shrink-0 hover:opacity-80 transition-opacity focus-visible:ring-2 focus-visible:ring-zinc-900 dark:focus-visible:ring-zinc-100 rounded-md p-1 focus-visible:outline-none"
-        >
-          JobSentry
-        </a>
-
-        {/* Zone 2: Desktop Navigation Links */}
-        <nav
-          className="hidden md:flex items-center gap-6 text-xs font-medium text-zinc-600 dark:text-zinc-400"
-          aria-label="Main Navigation"
-        >
-          <a
-            href="#scanner"
-            className="hover:text-zinc-950 dark:hover:text-zinc-100 transition-colors whitespace-nowrap shrink-0 rounded p-1 focus-visible:ring-2 focus-visible:ring-zinc-900 dark:focus-visible:ring-zinc-100 focus-visible:outline-none"
-          >
-            Scanner
-          </a>
-          <a
-            href="#research"
-            className="hover:text-zinc-950 dark:hover:text-zinc-100 transition-colors whitespace-nowrap shrink-0 rounded p-1 focus-visible:ring-2 focus-visible:ring-zinc-900 dark:focus-visible:ring-zinc-100 focus-visible:outline-none"
-          >
-            Research & Benchmarks
-          </a>
-          <a
-            href="#how-it-works"
-            className="hover:text-zinc-950 dark:hover:text-zinc-100 transition-colors whitespace-nowrap shrink-0 rounded p-1 focus-visible:ring-2 focus-visible:ring-zinc-900 dark:focus-visible:ring-zinc-100 focus-visible:outline-none"
-          >
-            Workflow
-          </a>
-          <a
-            href="#common-scams"
-            className="hover:text-zinc-950 dark:hover:text-zinc-100 transition-colors whitespace-nowrap shrink-0 rounded p-1 focus-visible:ring-2 focus-visible:ring-zinc-900 dark:focus-visible:ring-zinc-100 focus-visible:outline-none"
-          >
-            Scam Patterns
-          </a>
-          <a
-            href="#helpline"
-            className="hover:text-zinc-950 dark:hover:text-zinc-100 transition-colors whitespace-nowrap shrink-0 rounded p-1 focus-visible:ring-2 focus-visible:ring-zinc-900 dark:focus-visible:ring-zinc-100 focus-visible:outline-none"
-          >
-            Helpline 1930
-          </a>
-          <a
-            href="#history"
-            className="hover:text-zinc-950 dark:hover:text-zinc-100 transition-colors whitespace-nowrap shrink-0 rounded p-1 focus-visible:ring-2 focus-visible:ring-zinc-900 dark:focus-visible:ring-zinc-100 focus-visible:outline-none"
-          >
-            Scan History
-          </a>
-        </nav>
-
-        {/* Zone 3: Actions & Controls */}
-        <div className="flex items-center gap-2 sm:gap-3 shrink-0">
-          {/* Collapsible Demo & Debug Drawer Button */}
-          <div className="relative" ref={demoMenuRef}>
-            <button
-              type="button"
-              onClick={() => setDemoMenuOpen(!demoMenuOpen)}
-              aria-label="Open evaluation demo and testing settings"
-              aria-expanded={demoMenuOpen}
-              className={`p-2 rounded-lg border text-xs transition-colors flex items-center gap-1.5 focus-visible:ring-2 focus-visible:ring-zinc-900 dark:focus-visible:ring-zinc-100 focus-visible:outline-none ${
-                demoMenuOpen || simulateOffline || stage === 'staging'
-                  ? 'border-zinc-900 bg-zinc-100 text-zinc-950 dark:border-zinc-200 dark:bg-zinc-900 dark:text-zinc-100 font-semibold'
-                  : 'border-zinc-200 dark:border-zinc-800 text-zinc-600 hover:text-zinc-950 dark:text-zinc-400 dark:hover:text-zinc-200 hover:bg-zinc-50 dark:hover:bg-zinc-900'
-              }`}
-              title="Demo & Evaluation Settings"
-            >
-              <SlidersHorizontal className="w-3.5 h-3.5" />
-              <span className="hidden lg:inline text-xs">Demo Settings</span>
-              {(simulateOffline || stage === 'staging') && (
-                <span className="w-1.5 h-1.5 rounded-full bg-rose-500" aria-label="Active test setting"></span>
-              )}
-            </button>
-
-            {/* Demo Settings Dropdown Popover */}
-            {demoMenuOpen && (
-              <div
-                className="absolute right-0 top-full mt-2 w-72 sm:w-80 rounded-xl bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 shadow-xl z-50 p-4 space-y-3 animate-fade-in text-xs"
-                role="dialog"
-                aria-label="Evaluation & Demo Controls"
-              >
-                <div className="flex items-center justify-between pb-2 border-b border-zinc-100 dark:border-zinc-800">
-                  <span className="font-bold text-zinc-950 dark:text-zinc-100 text-xs">
-                    Demo & Evaluation Settings
-                  </span>
-                  <span className="text-[10px] text-zinc-400 uppercase font-mono">Viva Controls</span>
-                </div>
-
-                {/* Stage switcher */}
-                <div>
-                  <label className="block text-[11px] font-semibold text-zinc-700 dark:text-zinc-300 mb-1.5">
-                    Execution Mode
-                  </label>
-                  <div className="grid grid-cols-2 gap-1.5 p-1 rounded-lg bg-zinc-100 dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 text-xs">
-                    <button
-                      type="button"
-                      onClick={() => setStage('production')}
-                      className={`py-1.5 px-2 rounded-md font-medium transition-colors flex items-center justify-center gap-1 ${
-                        stage === 'production'
-                          ? 'bg-white dark:bg-zinc-950 text-zinc-950 dark:text-zinc-50 font-bold shadow-sm'
-                          : 'text-zinc-500 hover:text-zinc-900 dark:hover:text-zinc-200'
-                      }`}
-                    >
-                      {stage === 'production' && <Check className="w-3 h-3" />}
-                      <span>Production</span>
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setStage('staging')}
-                      className={`py-1.5 px-2 rounded-md font-medium transition-colors flex items-center justify-center gap-1 ${
-                        stage === 'staging'
-                          ? 'bg-white dark:bg-zinc-950 text-zinc-950 dark:text-zinc-50 font-bold shadow-sm'
-                          : 'text-zinc-500 hover:text-zinc-900 dark:hover:text-zinc-200'
-                      }`}
-                    >
-                      {stage === 'staging' && <Check className="w-3 h-3" />}
-                      <span>Staging (Debug)</span>
-                    </button>
-                  </div>
-                  <p className="text-[10px] text-zinc-500 mt-1">
-                    Staging exposes diagnostic rule factor IDs in the evaluation response.
-                  </p>
-                </div>
-
-                {/* Network failure simulator */}
-                <div className="pt-2 border-t border-zinc-100 dark:border-zinc-800">
-                  <label className="flex items-center justify-between cursor-pointer">
-                    <span className="text-zinc-800 dark:text-zinc-200 text-xs font-semibold flex items-center gap-1.5">
-                      <Server className="w-3.5 h-3.5 text-zinc-500" />
-                      <span>Simulate Offline Error (503)</span>
-                    </span>
-                    <input
-                      type="checkbox"
-                      checked={simulateOffline}
-                      onChange={(e) => setSimulateOffline(e.target.checked)}
-                      className="rounded accent-zinc-900 dark:accent-zinc-100 cursor-pointer w-4 h-4"
-                    />
-                  </label>
-                  <p className="text-[10px] text-zinc-500 mt-1">
-                    Simulates a backend outage to test user error messaging and retry recovery.
-                  </p>
-                </div>
-
-                {/* Render Backend Connection URL */}
-                <div className="pt-2 border-t border-zinc-100 dark:border-zinc-800">
-                  <div className="flex items-center justify-between mb-1">
-                    <span className="text-zinc-800 dark:text-zinc-200 text-xs font-semibold flex items-center gap-1.5">
-                      <Globe className="w-3.5 h-3.5 text-zinc-500" />
-                      <span>Render API Endpoint</span>
-                    </span>
-                    {connectionStatus === 'healthy' && (
-                      <span className="text-[10px] text-emerald-500 font-mono font-bold flex items-center gap-1">
-                        <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
-                        Connected
-                      </span>
-                    )}
-                    {connectionStatus === 'error' && (
-                      <span className="text-[10px] text-rose-500 font-mono font-bold flex items-center gap-1">
-                        <span className="w-1.5 h-1.5 rounded-full bg-rose-500"></span>
-                        Unreachable
-                      </span>
-                    )}
-                    {connectionStatus === 'checking' && (
-                      <span className="text-[10px] text-zinc-400 font-mono">Testing...</span>
-                    )}
-                  </div>
-                  <div className="flex gap-1.5">
-                    <input
-                      type="url"
-                      value={backendUrl}
-                      onChange={(e) => {
-                        setBackendUrl(e.target.value);
-                        setConnectionStatus('idle');
-                      }}
-                      placeholder="https://jobsentry-api.onrender.com"
-                      className="w-full px-2 py-1 text-xs rounded border border-zinc-200 dark:border-zinc-700 bg-zinc-50 dark:bg-zinc-800 text-zinc-900 dark:text-zinc-100 font-mono focus:outline-none focus:ring-1 focus:ring-zinc-900 dark:focus:ring-zinc-100"
-                    />
-                    <button
-                      type="button"
-                      onClick={handleSaveBackendUrl}
-                      className="px-2.5 py-1 text-[11px] font-bold rounded bg-zinc-900 dark:bg-zinc-100 text-white dark:text-zinc-900 hover:opacity-90 transition-opacity whitespace-nowrap"
-                    >
-                      Save
-                    </button>
-                  </div>
-                  <p className="text-[10px] text-zinc-500 mt-1">
-                    Enter your Render URL to link Cloudflare frontend to Render backend immediately.
-                  </p>
-                </div>
-              </div>
-            )}
-          </div>
-
-          {/* Theme Toggle Button */}
-          <button
-            type="button"
-            onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}
-            aria-label={theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'}
-            className="p-2 rounded-lg border border-zinc-200 dark:border-zinc-800 text-zinc-600 hover:text-zinc-950 dark:text-zinc-400 dark:hover:text-zinc-100 hover:bg-zinc-50 dark:hover:bg-zinc-900 transition-colors focus-visible:ring-2 focus-visible:ring-zinc-900 dark:focus-visible:ring-zinc-100 focus-visible:outline-none min-h-[36px] min-w-[36px] flex items-center justify-center"
-            title={theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'}
-          >
-            {theme === 'dark' ? <Sun className="w-3.5 h-3.5" /> : <Moon className="w-3.5 h-3.5" />}
-          </button>
-
-          {/* Scan CTA Button */}
-          <a
-            href="#scanner"
-            className="hidden sm:inline-flex items-center justify-center px-3.5 py-1.5 rounded-lg bg-zinc-950 dark:bg-zinc-100 text-white dark:text-zinc-950 text-xs font-bold hover:opacity-90 transition-opacity whitespace-nowrap shrink-0 focus-visible:ring-2 focus-visible:ring-zinc-900 dark:focus-visible:ring-zinc-100 focus-visible:outline-none min-h-[36px]"
-          >
-            Scan Job
-          </a>
-
-          {/* Mobile Hamburger Menu Toggle Button */}
-          <button
-            type="button"
-            onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-            aria-label={mobileMenuOpen ? 'Close navigation menu' : 'Open navigation menu'}
-            aria-expanded={mobileMenuOpen}
-            className="md:hidden p-2 rounded-lg border border-zinc-200 dark:border-zinc-800 text-zinc-700 dark:text-zinc-300 hover:bg-zinc-100 dark:hover:bg-zinc-900 transition-colors focus-visible:ring-2 focus-visible:ring-zinc-900 dark:focus-visible:ring-zinc-100 focus-visible:outline-none min-h-[44px] min-w-[44px] flex items-center justify-center"
-          >
-            {mobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
-          </button>
-        </div>
-      </div>
-
-      {/* Responsive Mobile Drawer Navigation */}
-      {mobileMenuOpen && (
+    <LazyMotion features={domAnimation}>
+      <header ref={wrapRef} className="sticky top-0 z-50">
         <div
-          className="md:hidden border-b border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-950 px-4 pt-3 pb-6 space-y-1 animate-fade-in shadow-lg"
-          role="region"
-          aria-label="Mobile Navigation Menu"
+          className={`n3-nav-bar ${
+            scrolled || mobileMenuOpen || settingsOpen ? 'n3-nav-bar-scrolled' : ''
+          }`}
         >
-          <a
-            href="#scanner"
-            onClick={() => setMobileMenuOpen(false)}
-            className="flex items-center px-3 py-3 text-sm font-medium rounded-lg text-zinc-900 dark:text-zinc-100 hover:bg-zinc-100 dark:hover:bg-zinc-900 min-h-[44px]"
+          <nav
+            aria-label="Primary navigation"
+            className="n3-frame mx-auto flex h-[64px] max-w-360 items-center justify-between gap-4 lg:h-[72px]"
           >
-            Job Scanner
-          </a>
-          <a
-            href="#research"
-            onClick={() => setMobileMenuOpen(false)}
-            className="flex items-center px-3 py-3 text-sm font-medium rounded-lg text-zinc-900 dark:text-zinc-100 hover:bg-zinc-100 dark:hover:bg-zinc-900 min-h-[44px]"
-          >
-            Research & Benchmarks
-          </a>
-          <a
-            href="#how-it-works"
-            onClick={() => setMobileMenuOpen(false)}
-            className="flex items-center px-3 py-3 text-sm font-medium rounded-lg text-zinc-900 dark:text-zinc-100 hover:bg-zinc-100 dark:hover:bg-zinc-900 min-h-[44px]"
-          >
-            How It Works (Workflow)
-          </a>
-          <a
-            href="#common-scams"
-            onClick={() => setMobileMenuOpen(false)}
-            className="flex items-center px-3 py-3 text-sm font-medium rounded-lg text-zinc-900 dark:text-zinc-100 hover:bg-zinc-100 dark:hover:bg-zinc-900 min-h-[44px]"
-          >
-            Common Scam Patterns
-          </a>
-          <a
-            href="#helpline"
-            onClick={() => setMobileMenuOpen(false)}
-            className="flex items-center px-3 py-3 text-sm font-medium rounded-lg text-zinc-900 dark:text-zinc-100 hover:bg-zinc-100 dark:hover:bg-zinc-900 min-h-[44px]"
-          >
-            Helpline 1930 & Reporting
-          </a>
-          <a
-            href="#history"
-            onClick={() => setMobileMenuOpen(false)}
-            className="flex items-center px-3 py-3 text-sm font-medium rounded-lg text-zinc-900 dark:text-zinc-100 hover:bg-zinc-100 dark:hover:bg-zinc-900 min-h-[44px]"
-          >
-            Scan History
-          </a>
-
-          <div className="pt-3 border-t border-zinc-100 dark:border-zinc-800 flex items-center justify-between">
-            <span className="text-xs text-zinc-500 font-medium">Quick Scan Action:</span>
+            {/* Brand Wordmark */}
             <a
-              href="#scanner"
-              onClick={() => setMobileMenuOpen(false)}
-              className="px-4 py-2 rounded-lg bg-zinc-950 dark:bg-zinc-100 text-white dark:text-zinc-950 text-xs font-bold min-h-[44px] flex items-center justify-center"
+              href="#top"
+              aria-label="JobSentry home"
+              className="text-[#171717] flex items-center gap-2.5 shrink-0 whitespace-nowrap rounded-full py-1 pr-2"
             >
-              Analyze Posting Now
+              <SyntraMark className="size-8 sm:size-9 shrink-0" />
+              <span className="text-[21px] sm:text-[24px] font-semibold tracking-[-0.035em] text-[#171717]">
+                JobSentry
+              </span>
             </a>
-          </div>
+
+            {/* Desktop Navigation */}
+            <ul className="hidden lg:flex items-center gap-7 xl:gap-9">
+              {NAV_LINKS.map(({ label, href }) => (
+                <li key={href}>
+                  <a
+                    href={href}
+                    className="text-[#171717] hover:text-[#b84708] inline-flex min-h-[44px] items-center py-2 text-[15px] font-medium whitespace-nowrap transition-colors duration-150"
+                  >
+                    {label}
+                  </a>
+                </li>
+              ))}
+            </ul>
+
+            {/* Right Controls */}
+            <div className="flex items-center gap-2 sm:gap-3 shrink-0">
+              {/* Diagnostics & Endpoint Settings Popover */}
+              <div className="relative" ref={settingsRef}>
+                <button
+                  type="button"
+                  onClick={() => setSettingsOpen((prev) => !prev)}
+                  aria-label="Open runtime diagnostics and API endpoint settings"
+                  aria-expanded={settingsOpen}
+                  aria-controls="runtime-settings-popover"
+                  className={`inline-flex min-h-[44px] items-center gap-2 rounded-full border px-3.5 text-[13px] font-medium transition-colors cursor-pointer ${
+                    settingsOpen || diagnosticsActive
+                      ? 'border-[#171717] bg-[#f2f0ea] text-[#171717]'
+                      : 'border-[#d9d6d0] bg-white/85 text-[#171717] hover:bg-[#f2f0ea]'
+                  }`}
+                >
+                  <SlidersHorizontal className="size-4 shrink-0" aria-hidden />
+                  <span className="hidden xl:inline whitespace-nowrap">Settings</span>
+                  {diagnosticsActive && (
+                    <span
+                      className="size-2 rounded-full bg-[#ff7a2f]"
+                      aria-label="Diagnostics mode active"
+                    />
+                  )}
+                </button>
+
+                {settingsOpen && (
+                  <div
+                    id="runtime-settings-popover"
+                    role="dialog"
+                    aria-label="Runtime diagnostics and backend settings"
+                    className="absolute right-0 top-full mt-2.5 w-[min(22rem,calc(100vw-2rem))] rounded-2xl border border-[#d9d6d0] bg-white p-4 shadow-[0_24px_48px_-20px_rgba(23,23,23,0.22)] z-50 space-y-4 text-left animate-fade-in"
+                  >
+                    <div className="flex items-center justify-between border-b border-[#d9d6d0] pb-2.5">
+                      <div>
+                        <p className="text-sm font-semibold text-[#171717]">
+                          Runtime & Endpoint Settings
+                        </p>
+                        <p className="text-xs text-[#63605b]">
+                          Diagnostics & Render backend override
+                        </p>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => setSettingsOpen(false)}
+                        aria-label="Close settings popover"
+                        className="inline-flex size-8 items-center justify-center rounded-full text-[#63605b] hover:bg-[#f2f0ea] hover:text-[#171717] cursor-pointer"
+                      >
+                        <X className="size-4" aria-hidden />
+                      </button>
+                    </div>
+
+                    {/* Response Stage */}
+                    <div>
+                      <p className="text-xs font-semibold text-[#171717] mb-1.5">
+                        Response Detail
+                      </p>
+                      <div className="grid grid-cols-2 gap-1.5 rounded-xl border border-[#d9d6d0] bg-[#f8f7f3] p-1">
+                        <button
+                          type="button"
+                          onClick={() => setStage('production')}
+                          className={`min-h-[38px] rounded-lg px-2.5 text-xs font-medium flex items-center justify-center gap-1.5 transition-colors cursor-pointer ${
+                            stage === 'production'
+                              ? 'bg-white text-[#171717] shadow-xs border border-[#d9d6d0]'
+                              : 'text-[#63605b] hover:text-[#171717]'
+                          }`}
+                        >
+                          {stage === 'production' && <Check className="size-3.5" aria-hidden />}
+                          <span>Standard</span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setStage('staging')}
+                          className={`min-h-[38px] rounded-lg px-2.5 text-xs font-medium flex items-center justify-center gap-1.5 transition-colors cursor-pointer ${
+                            stage === 'staging'
+                              ? 'bg-white text-[#171717] shadow-xs border border-[#d9d6d0]'
+                              : 'text-[#63605b] hover:text-[#171717]'
+                          }`}
+                        >
+                          {stage === 'staging' && <Check className="size-3.5" aria-hidden />}
+                          <span>Diagnostics</span>
+                        </button>
+                      </div>
+                      <p className="mt-1.5 text-[11px] text-[#63605b]">
+                        Diagnostics includes matched rule factor IDs and weight breakdown.
+                      </p>
+                    </div>
+
+                    {/* Render API URL Configuration */}
+                    <div className="border-t border-[#d9d6d0] pt-3 space-y-2">
+                      <label
+                        htmlFor="render-api-url"
+                        className="block text-xs font-semibold text-[#171717]"
+                      >
+                        Render Backend API URL
+                      </label>
+                      <input
+                        id="render-api-url"
+                        type="url"
+                        value={apiUrlInput}
+                        onChange={(e) => setApiUrlInput(e.target.value)}
+                        placeholder="https://job-sentry.onrender.com"
+                        className="w-full rounded-xl border border-[#d9d6d0] bg-[#f8f7f3] px-3 py-2 text-[max(1rem,0.875rem)] sm:text-xs font-mono text-[#171717] placeholder:text-[#63605b]/70"
+                      />
+                      <div className="flex items-center gap-2">
+                        <button
+                          type="button"
+                          onClick={() => testBackendConnection()}
+                          className="flex-1 inline-flex min-h-[38px] items-center justify-center gap-1.5 rounded-lg bg-[#171717] px-3 text-xs font-semibold text-white hover:bg-[#2c2c2c] cursor-pointer"
+                        >
+                          <Activity className="size-3.5" aria-hidden />
+                          <span>Save & Test</span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={handleResetEndpoint}
+                          aria-label="Reset backend endpoint to default"
+                          className="inline-flex min-h-[38px] items-center justify-center gap-1 rounded-lg border border-[#d9d6d0] bg-white px-2.5 text-xs font-medium text-[#171717] hover:bg-[#f2f0ea] cursor-pointer"
+                        >
+                          <RotateCcw className="size-3.5" aria-hidden />
+                          <span>Reset</span>
+                        </button>
+                      </div>
+                      {healthState.status !== 'idle' && (
+                        <p
+                          role="status"
+                          aria-live="polite"
+                          className={`text-[11px] font-medium ${
+                            healthState.status === 'ok'
+                              ? 'text-emerald-800'
+                              : healthState.status === 'error'
+                                ? 'text-rose-800'
+                                : 'text-[#63605b]'
+                          }`}
+                        >
+                          {healthState.message}
+                        </p>
+                      )}
+                    </div>
+
+                    {/* Offline Error Simulator */}
+                    <div className="border-t border-[#d9d6d0] pt-3">
+                      <label className="flex items-center justify-between gap-3 cursor-pointer">
+                        <span className="flex items-center gap-2 text-xs font-semibold text-[#171717]">
+                          <Server className="size-3.5 text-[#63605b]" aria-hidden />
+                          <span>Simulate Offline Error (503)</span>
+                        </span>
+                        <input
+                          type="checkbox"
+                          checked={simulateOffline}
+                          onChange={(e) => setSimulateOffline(e.target.checked)}
+                          className="size-4 accent-[#171717] cursor-pointer"
+                        />
+                      </label>
+                      <p className="mt-1 text-[11px] text-[#63605b]">
+                        Tests frontend resilience when the API service is unreachable.
+                      </p>
+                    </div>
+                  </div>
+                )}
+              </div>
+
+              {/* Primary CTA */}
+              <a
+                href="#scanner"
+                className="n3-flip hidden sm:inline-flex min-h-[44px] lg:min-h-[48px] items-center rounded-full bg-[#171717] px-5 lg:px-6 text-[14px] lg:text-[15px] font-medium text-white whitespace-nowrap"
+              >
+                <FlipLabel className="gap-2">
+                  Scan Posting
+                  <ArrowRight className="size-4" strokeWidth={1.8} aria-hidden />
+                </FlipLabel>
+              </a>
+
+              {/* Mobile Menu Button */}
+              <button
+                type="button"
+                aria-label={mobileMenuOpen ? 'Close navigation menu' : 'Open navigation menu'}
+                aria-expanded={mobileMenuOpen}
+                aria-controls="n3-mobile-menu"
+                onClick={() => setMobileMenuOpen((v) => !v)}
+                className="inline-grid lg:hidden size-[44px] place-items-center rounded-full border border-[#d9d6d0] bg-white/85 text-[#171717] cursor-pointer"
+              >
+                {mobileMenuOpen ? (
+                  <X className="size-5" strokeWidth={1.7} aria-hidden />
+                ) : (
+                  <Menu className="size-5" strokeWidth={1.7} aria-hidden />
+                )}
+              </button>
+            </div>
+          </nav>
+
+          {/* Mobile Menu Drawer */}
+          <AnimatePresence initial={false}>
+            {mobileMenuOpen && (
+              <m.div
+                id="n3-mobile-menu"
+                initial={reduceMotion ? false : { opacity: 0, y: -6 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={reduceMotion ? { opacity: 0 } : { opacity: 0, y: -6 }}
+                transition={{ duration: 0.22, ease: EASE }}
+                className="n3-frame pb-5 lg:hidden"
+              >
+                <ul className="border-t border-[#d9d6d0] flex flex-col pt-2">
+                  {NAV_LINKS.map(({ label, href }) => (
+                    <li key={href}>
+                      <a
+                        href={href}
+                        onClick={() => setMobileMenuOpen(false)}
+                        className="flex min-h-[48px] items-center text-[16px] font-medium text-[#171717]"
+                      >
+                        {label}
+                      </a>
+                    </li>
+                  ))}
+                  <li className="pt-2">
+                    <a
+                      href="#scanner"
+                      onClick={() => setMobileMenuOpen(false)}
+                      className="flex min-h-[48px] items-center justify-center gap-2 rounded-full bg-[#171717] px-5 text-[15px] font-semibold text-white"
+                    >
+                      <span>Scan Posting</span>
+                      <ArrowRight className="size-4" aria-hidden />
+                    </a>
+                  </li>
+                </ul>
+              </m.div>
+            )}
+          </AnimatePresence>
         </div>
-      )}
-    </header>
+      </header>
+    </LazyMotion>
   );
 };

@@ -13,6 +13,7 @@ services:
         - backend/**
         - shared/**
         - scripts/**
+        - public/research-metrics.json
         - server.ts
         - package.json
         - package-lock.json

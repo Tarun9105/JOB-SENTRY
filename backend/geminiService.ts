@@ -126,8 +126,11 @@ Evaluate the risk level (Low, Medium, or High), calculate a numerical risk score
   try {
     const parsed = JSON.parse(responseText);
 
-    // Normalize AI values
+    // Normalize AI values and preserve deterministic hard-rule escalations
     let aiScore = typeof parsed.score === 'number' ? parsed.score : ruleResult.score;
+    if (ruleResult.riskLevel === 'High') {
+      aiScore = Math.max(aiScore, ruleResult.score);
+    }
     aiScore = Math.min(0.98, Math.max(0.08, parseFloat(aiScore.toFixed(2))));
 
     let aiRiskLevel: RiskLevel = 'Low';
