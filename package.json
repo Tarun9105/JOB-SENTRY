@@ -15,7 +15,7 @@
     "preview": "vite preview --port 3000"
   },
   "dependencies": {
-    "@google/genai": "^2.31.0",
+    "@google/genai": "^3.7.0",
     "@tailwindcss/vite": "^4.0.0",
     "@types/cors": "^2.8.19",
     "@types/express": "^5.0.6",

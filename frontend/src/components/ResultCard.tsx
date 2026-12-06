@@ -19,7 +19,11 @@ interface ResultCardProps {
 }
 
 const MODEL_LABELS: Record<string, string> = {
+  'hybrid-gemini-3.5-flash-lite': 'Gemini 3.5 Flash-Lite + Rules',
+  'hybrid-gemini-4-hydrogen': 'Gemini 4 Hydrogen + Rules',
+  'hybrid-gemini-3.1-flash-lite': 'Gemini 3.1 Flash-Lite + Rules',
   'hybrid-gemini-3.8-flash': 'Gemini 3.8 + Rules',
+  'hybrid-gemini-2.5-flash': 'Gemini + Rules',
   'gemini-2.5-flash': 'Gemini + Rules',
   'scikit-learn-tfidf': 'TF-IDF Linear Classifier',
   'deterministic-nlp-rules': 'Deterministic Rule Engine',

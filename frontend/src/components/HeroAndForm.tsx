@@ -14,6 +14,8 @@ import {
 } from 'lucide-react';
 import { JobCheckInput } from '../../shared/contracts';
 import { EXAMPLE_JOBS } from '../data/examples';
+import { ScanPipelineState } from '../services/api';
+import { ScanPipelineTracker } from './ScanPipelineTracker';
 import {
   FlipLabel,
   HeroCopyConfig,
@@ -30,6 +32,7 @@ interface HeroAndFormProps {
   errorMessage: string | null;
   fieldErrors: { [key: string]: string };
   onClear: () => void;
+  pipeline: ScanPipelineState;
 }
 
 const JOBSENTRY_HERO_COPY: HeroCopyConfig = {
@@ -96,6 +99,7 @@ export const HeroAndForm: React.FC<HeroAndFormProps> = ({
   errorMessage,
   fieldErrors,
   onClear,
+  pipeline,
 }) => {
   const [showExampleMenu, setShowExampleMenu] = useState(false);
   const [pasteSuccess, setPasteSuccess] = useState(false);
@@ -429,6 +433,9 @@ export const HeroAndForm: React.FC<HeroAndFormProps> = ({
                 )}
               </div>
             </div>
+
+            {/* Live 4-Stage Horizontal Pipeline Tracker */}
+            <ScanPipelineTracker pipeline={pipeline} />
 
             {/* Submit Bar */}
             <div className="flex flex-col sm:flex-row items-center justify-between gap-4 pt-5 border-t border-[#d9d6d0]">

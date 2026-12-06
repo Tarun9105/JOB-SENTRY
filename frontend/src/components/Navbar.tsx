@@ -124,9 +124,10 @@ export const Navbar: React.FC<NavbarProps> = ({
         return;
       }
       const data = await res.json();
+      const modelLabel = data.geminiModel ? `${data.geminiModel} + rules` : 'Gemini + rules';
       setHealthState({
         status: 'ok',
-        message: `Connected (${data.geminiConfigured ? 'Gemini 3.8 + rules' : 'Deterministic rules'})`,
+        message: `Connected (${data.hasGeminiKey ? modelLabel : 'Deterministic rules'})`,
       });
     } catch (err) {
       setHealthState({

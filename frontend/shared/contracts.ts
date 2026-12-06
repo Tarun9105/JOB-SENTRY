@@ -99,7 +99,20 @@ export const JobCheckOutputSchema = z.object({
   red_flags: z.array(z.string()), // wire compatibility
   advice: z.array(z.string()),
   factors: z.array(RiskFactorDetailSchema).optional(),
-  modelType: z.enum(['hybrid-gemini-2.5-flash', 'hybrid-gemini-3.8-flash', 'deterministic-nlp-rules', 'scikit-learn-tfidf']).default('hybrid-gemini-3.8-flash'),
+  modelType: z
+    .union([
+      z.enum([
+        'hybrid-gemini-4-hydrogen',
+        'hybrid-gemini-3.5-flash-lite',
+        'hybrid-gemini-3.1-flash-lite',
+        'hybrid-gemini-3.8-flash',
+        'hybrid-gemini-2.5-flash',
+        'deterministic-nlp-rules',
+        'scikit-learn-tfidf',
+      ]),
+      z.string().regex(/^hybrid-gemini-[a-z0-9.-]+$/),
+    ])
+    .default('hybrid-gemini-3.5-flash-lite'),
   stage: z.enum(['staging', 'production']),
   evaluatedAt: z.string(),
 });

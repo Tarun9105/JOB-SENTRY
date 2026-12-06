@@ -16,9 +16,11 @@ import {
   JobCheckOutput,
 } from '../shared/contracts';
 import {
-  analyzeJobAPI,
+  analyzeJobStreamAPI,
   clearHistoryAPI,
+  createInitialPipelineState,
   fetchHistoryAPI,
+  ScanPipelineState,
   validateClientInput,
 } from './services/api';
 
@@ -46,6 +48,7 @@ export const App: React.FC = () => {
   const [result, setResult] = useState<JobCheckOutput | null>(null);
   const [lastSavedRecord, setLastSavedRecord] = useState<JobAuditRecord | null>(null);
   const [historyRecords, setHistoryRecords] = useState<JobAuditRecord[]>([]);
+  const [pipeline, setPipeline] = useState<ScanPipelineState>(createInitialPipelineState);
 
   useEffect(() => {
     loadHistory();
@@ -66,6 +69,7 @@ export const App: React.FC = () => {
     });
     setFieldErrors({});
     setErrorMessage(null);
+    setPipeline(createInitialPipelineState());
   };
 
   const handleAnalyze = async () => {
@@ -84,10 +88,14 @@ export const App: React.FC = () => {
     setIsLoading(true);
 
     try {
-      const outcome = await analyzeJobAPI(formData, {
-        simulateOffline,
-        stage,
-      });
+      const outcome = await analyzeJobStreamAPI(
+        formData,
+        {
+          simulateOffline,
+          stage,
+        },
+        setPipeline
+      );
 
       setResult(outcome.output);
       setLastSavedRecord(outcome.record);
@@ -170,6 +178,7 @@ export const App: React.FC = () => {
             errorMessage={errorMessage}
             fieldErrors={fieldErrors}
             onClear={handleClearForm}
+            pipeline={pipeline}
           />
 
           <ResultCard result={result} lastRecord={lastSavedRecord} />

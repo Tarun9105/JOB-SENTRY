@@ -5,6 +5,7 @@ import fs from 'fs';
 import { fileURLToPath } from 'url';
 import {
   analyzeJobController,
+  analyzeJobStreamController,
   getHistoryController,
   clearHistoryController,
   getResearchMetricsController,
@@ -51,6 +52,7 @@ async function startServer() {
 
   // Backend API Routes (Routed directly to /backend controllers)
   app.post('/api/analyze', analyzeJobController);
+  app.post('/api/analyze/stream', analyzeJobStreamController);
   app.post('/analyze', analyzeJobController);
 
   app.get('/api/history', getHistoryController);
@@ -85,6 +87,7 @@ async function startServer() {
           endpoints: [
             '/api/health',
             '/api/analyze',
+            '/api/analyze/stream',
             '/api/history',
             '/api/research/metrics',
           ],
